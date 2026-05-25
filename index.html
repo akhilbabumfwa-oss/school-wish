@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Opening Status Maker</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #f0f4f8; display: flex; justify-content: center; padding: 15px; margin: 0; }
+        .container { width: 100%; max-width: 450px; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
+        h2 { color: #1a73e8; }
+        input, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px; border: 1px solid #ddd; font-size: 16px; box-sizing: border-box; }
+        button { background: #25D366; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #1da851; }
+        
+        #status-card { display: none; width: 340px; height: 600px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); margin: 0 auto; position: relative; border-radius: 20px; overflow: hidden; color: white; border: 6px solid white; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+        #child-img { width: 210px; height: 210px; border-radius: 50%; border: 6px solid rgba(255,255,255,0.6); margin-top: 50px; object-fit: cover; animation: bounceIn 1.2s; }
+        .info-text { margin-top: 20px; line-height: 1.2; }
+        .bus { width: 130px; position: absolute; bottom: 20px; left: -160px; transition: left 3s ease-in-out; }
+
+        #share-lock { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; }
+        .lock-box { background: white; padding: 30px; border-radius: 25px; width: 85%; text-align: center; }
+        .progress-container { background: #e0e0e0; border-radius: 15px; margin: 20px 0; height: 20px; overflow: hidden; }
+        #progress-bar { background: #25D366; width: 0%; height: 100%; border-radius: 15px; transition: width 0.5s; }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="input-page">
+    <h2>സ്കൂൾ തുറക്കുന്നു! 🚌</h2>
+    <p>കുട്ടിയുടെ വിവരങ്ങൾ നൽകി മനോഹരമായ ഒരു വിഷ് വീഡിയോ സ്റ്റാറ്റസ് ഉണ്ടാക്കൂ.</p>
+    <input type="text" id="name" placeholder="കുട്ടിയുടെ പേര്">
+    <input type="text" id="school" placeholder="സ്കൂളിന്റെ പേര്">
+    <input type="text" id="class" placeholder="ക്ലാസ്സ് (ഉദാ: 1st Std)">
+    <p style="font-size: 14px; text-align: left; margin-bottom: 5px;">കുട്ടിയുടെ ഫോട്ടോ തിരഞ്ഞെടുക്കൂ:</p>
+    <input type="file" id="photo" accept="image/*">
+    <button onclick="showLock()">വീഡിയോ ഉണ്ടാക്കൂ</button>
+</div>
+
+<div id="share-lock">
+    <div class="lock-box">
+        <h3>വീഡിയോ അൺലോക്ക് ചെയ്യൂ! 🔓</h3>
+        <p>ഈ വെബ്സൈറ്റ് <b>3 വാട്സാപ്പ് ഗ്രൂപ്പുകളിലേക്ക്</b> ഷെയർ ചെയ്താൽ മാത്രമേ വീഡിയോ കാണാൻ സാധിക്കൂ.</p>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <p id="share-count" style="font-weight: bold; color: #25D366;">0/3 ഗ്രൂപ്പുകളിൽ ഷെയർ ചെയ്തു</p>
+        <button onclick="shareOnWhatsApp()" style="background: #25D366;">ഗ്രൂപ്പുകളിലേക്ക് ഷെയർ ചെയ്യുക</button>
+    </div>
+</div>
+
+<div id="status-card">
+    <div class="info-text">
+        <h1 id="d-name" style="margin: 0; font-size: 32px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2);"></h1>
+        <h3 id="d-school" style="margin: 5px; font-weight: normal; opacity: 0.9;"></h3>
+        <p id="d-class" style="background: rgba(255,255,255,0.2); display: inline-block; padding: 5px 15px; border-radius: 20px;"></p>
+    </div>
+    <img id="d-img" src="">
+    <div style="margin-top: 40px;">
+        <h2 style="color: white; font-size: 24px;">Best Wishes for <br>Your School Days!</h2>
+    </div>
+    <img src="https://img.icons8.com/color/96/school-bus.png" class="bus" id="bus-img">
+</div>
+
+<script>
+    let shares = 0;
+    // നിങ്ങളുടെ ടെലിഗ്രാം ലിങ്ക് ഇവിടെ സെറ്റ് ചെയ്തിട്ടുണ്ട്
+    const telegramLink = "https://t.me/lowestpricedealonly"; 
+
+    function showLock() {
+        const name = document.getElementById('name').value;
+        const photo = document.getElementById('photo').files[0];
+        if(!name || !photo) { alert("ദയവായി പേരും ഫോട്ടോയും നൽകുക"); return; }
+        document.getElementById('share-lock').style.display = 'flex';
+    }
+
+    function shareOnWhatsApp() {
+        const siteUrl = window.location.href;
+        const text = encodeURIComponent(
+            "നിങ്ങളുടെ കുട്ടികൾക്കായി ഇതുപോലെയുള്ള സ്കൂൾ ഓപ്പണിംഗ് വീഡിയോ സ്റ്റാറ്റസ് സൗജന്യമായി നിർമ്മിക്കൂ! 😍\n\n" +
+            "ഈ ലിങ്കിൽ ക്ലിക്ക് ചെയ്ത് വീഡിയോ ഉണ്ടാക്കാം: " + siteUrl + "\n\n" +
+            "കൂടുതൽ ഷോപ്പിംഗ് ഡീലുകൾക്കും ഓഫറുകൾക്കും ഞങ്ങളുടെ ടെലിഗ്രാം ചാനലിൽ ജോയിൻ ചെയ്യൂ: " + telegramLink
+        );
+        
+        window.open("whatsapp://send?text=" + text);
+        
+        shares++;
+        let progress = (shares / 3) * 100;
+        document.getElementById('progress-bar').style.width = Math.min(progress, 100) + "%";
+        document.getElementById('share-count').innerText = Math.min(shares, 3) + "/3 ഗ്രൂപ്പുകളിൽ ഷെയർ ചെയ്തു";
+
+        if (shares >= 3) {
+            setTimeout(unlockVideo, 1500);
+        }
+    }
+
+    function unlockVideo() {
+        document.getElementById('share-lock').style.display = 'none';
+        document.getElementById('input-page').style.display = 'none';
+        document.getElementById('status-card').style.display = 'block';
+
+        document.getElementById('d-name').innerText = document.getElementById('name').value;
+        document.getElementById('d-school').innerText = document.getElementById('school').value;
+        document.getElementById('d-class').innerText = "Entering " + document.getElementById('class').value;
+        
+        const photoInput = document.getElementById('photo');
+        if (photoInput.files && photoInput.files[0]) {
+            document.getElementById('d-img').src = URL.createObjectURL(photoInput.files[0]);
+        }
+
+        setTimeout(() => {
+            document.getElementById('bus-img').style.left = '105px';
+        }, 800);
+    }
+</script>
+
+</body>
+</html>
